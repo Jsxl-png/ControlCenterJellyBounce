@@ -27,6 +27,10 @@ static double ccjbStrength = 1.0;   // 0.4 - 2.4
 static double ccjbSpeed = 1.0;      // 0.6 - 1.6
 static BOOL ccjbHaptic = YES;
 static BOOL ccjbSliderBounce = YES;
+static BOOL ccjbModuleBounce = YES;
+static double ccjbModuleStrength = 1.0;  // 0.4 - 2.4
+static BOOL ccjbIconBounce = YES;
+static double ccjbIconStrength = 1.8;    // 0.4 - 3.0
 
 static __weak UIView *ccjbPressedView = nil;
 static BOOL ccjbPressedIsSlider = NO;
@@ -45,6 +49,10 @@ static void CCJBLoadPrefs(void) {
     ccjbSpeed = prefs[@"speed"] ? CCJBClamp([prefs[@"speed"] doubleValue], 0.6, 1.6) : 1.0;
     ccjbHaptic = prefs[@"haptic"] ? [prefs[@"haptic"] boolValue] : YES;
     ccjbSliderBounce = prefs[@"sliderBounce"] ? [prefs[@"sliderBounce"] boolValue] : YES;
+    ccjbModuleBounce = prefs[@"moduleBounce"] ? [prefs[@"moduleBounce"] boolValue] : YES;
+    ccjbModuleStrength = prefs[@"moduleStrength"] ? CCJBClamp([prefs[@"moduleStrength"] doubleValue], 0.4, 2.4) : 1.0;
+    ccjbIconBounce = prefs[@"iconBounce"] ? [prefs[@"iconBounce"] boolValue] : YES;
+    ccjbIconStrength = prefs[@"iconStrength"] ? CCJBClamp([prefs[@"iconStrength"] doubleValue], 0.4, 3.0) : 1.8;
 }
 
 static void CCJBPrefsChangedCallback(CFNotificationCenterRef center, void *observer,
@@ -108,9 +116,11 @@ static void CCJBSquashDownView(UIView *view, double s) {
 
 static void CCJBSquashDown(UIView *view) {
     double s = CCJBEffectiveStrength(view);
-    CCJBSquashDownView(view, s);
-    UIView *icon = CCJBFindIconView(view, 0);
-    if (icon && icon != view) CCJBSquashDownView(icon, s * 1.8);
+    if (ccjbModuleBounce) CCJBSquashDownView(view, s * ccjbModuleStrength);
+    if (ccjbIconBounce) {
+        UIView *icon = CCJBFindIconView(view, 0);
+        if (icon && icon != view) CCJBSquashDownView(icon, s * ccjbIconStrength);
+    }
 }
 
 // Finger held long enough that the system is about to expand the module:
@@ -182,9 +192,11 @@ static void CCJBWobbleView(UIView *view, double s) {
 
 static void CCJBWobble(UIView *view, double strengthScale) {
     double s = CCJBEffectiveStrength(view) * strengthScale;
-    CCJBWobbleView(view, s);
-    UIView *icon = CCJBFindIconView(view, 0);
-    if (icon && icon != view) CCJBWobbleView(icon, s * 1.8);
+    if (ccjbModuleBounce) CCJBWobbleView(view, s * ccjbModuleStrength);
+    if (ccjbIconBounce) {
+        UIView *icon = CCJBFindIconView(view, 0);
+        if (icon && icon != view) CCJBWobbleView(icon, s * ccjbIconStrength);
+    }
 }
 
 // Walk up from the hit view to the innermost Control Center element.
