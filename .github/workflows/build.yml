@@ -1,0 +1,108 @@
+name: Build deb (rootless + roothide)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION: 1.0.0
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # First upload arrives as a zip (web upload); unpack it so the full
+      # source, including the jelly icon PNGs, lands in the repository.
+      - name: Unpack push package if present
+        run: |
+          if [ -f control-center-jelly-bounce-push.zip ]; then
+            unzip -o control-center-jelly-bounce-push.zip
+            rm control-center-jelly-bounce-push.zip
+          fi
+          ls -la
+
+      - name: Generate jelly icon
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          python3 assets/generate_icon.py
+          ls -la assets CCJellyBouncePreferences/Resources
+
+      - name: Install build tools
+        run: brew install ldid dpkg make
+
+      - name: Install roothide Theos + iOS 16.5 SDK
+        run: |
+          git clone --depth 1 --recursive https://github.com/roothide/theos.git "$HOME/theos"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$HOME/sdks"
+          git -C "$HOME/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$HOME/theos/sdks"
+          cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
+          ls "$HOME/theos/sdks"
+
+      - name: Build rootless （无根） + roothide （隐根）
+        run: |
+          export THEOS="$HOME/theos"
+          mkdir -p dist
+          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          cp packages/*_iphoneos-arm64.deb "dist/CCJellyBounce-${VERSION}-rootless.deb"
+          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          cp packages/*_iphoneos-arm64e.deb "dist/CCJellyBounce-${VERSION}-roothide.deb"
+          ls -la dist packages
+
+      - name: Verify packages
+        run: |
+          for deb in dist/*.deb; do
+            echo "===== $deb ====="
+            dpkg-deb -I "$deb"
+            dpkg-deb -c "$deb"
+            dpkg-deb -c "$deb" | grep -q "CCJellyBounce.dylib"
+            dpkg-deb -c "$deb" | grep -q "CCJellyBouncePreferences"
+          done
+          dpkg-deb -c "dist/CCJellyBounce-${VERSION}-rootless.deb" | grep -q "var/jb/Library/MobileSubstrate"
+          echo "Both packages contain the tweak and the preference bundle."
+
+      - name: Upload debs
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCJellyBounce-debs
+          path: dist/*.deb
+          if-no-files-found: error
+
+      - name: Commit unpacked source and generated icon back to the repo
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Source and icon already up to date."
+          else
+            git commit -m "Add source and generated jelly icon [skip ci]"
+            git push
+          fi
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="控制中心果冻弹跳 ${VERSION}，作者 Pgg。适配 iOS 15.0-17.3.1 全设备。无根越狱装 rootless 包，隐根越狱装 roothide 包，装好后在设置里调节弹跳力度、速度和震动反馈。"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" dist/*.deb --clobber
+          else
+            gh release create "v${VERSION}" dist/*.deb \
+              --title "控制中心果冻弹跳 ${VERSION}" \
+              --notes "$notes"
+          fi
