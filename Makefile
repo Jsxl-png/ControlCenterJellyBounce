@@ -23,3 +23,10 @@ include $(THEOS_MAKE_PATH)/tweak.mk
 
 SUBPROJECTS += CCJellyBouncePreferences
 include $(THEOS_MAKE_PATH)/aggregate.mk
+
+# Ensure the maintainer script stays executable in the package even if
+# file modes were normalized during upload.
+internal-stage::
+	mkdir -p "$(THEOS_STAGING_DIR)/DEBIAN"
+	cp layout/DEBIAN/postinst "$(THEOS_STAGING_DIR)/DEBIAN/postinst"
+	chmod 755 "$(THEOS_STAGING_DIR)/DEBIAN/postinst"

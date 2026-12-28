@@ -158,6 +158,7 @@ def main():
         os.path.join(ROOT, "CCJellyBouncePreferences", "Resources", "icon.png"): 29,
         os.path.join(ROOT, "CCJellyBouncePreferences", "Resources", "icon@2x.png"): 58,
         os.path.join(ROOT, "CCJellyBouncePreferences", "Resources", "icon@3x.png"): 87,
+        os.path.join(ROOT, "CCJellyBouncePreferences", "Resources", "jelly.png"): 512,
     }
     for path, size in outputs.items():
         os.makedirs(os.path.dirname(path), exist_ok=True)
