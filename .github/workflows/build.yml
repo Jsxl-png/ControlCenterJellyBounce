@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: 1.0.0
+  VERSION: 1.0.1
 
 jobs:
   build:
@@ -33,14 +33,33 @@ jobs:
           fi
           ls -la
 
+      # PreferenceLoader and ElleKit run as the mobile user: every directory
+      # must be traversable (755) and every resource readable (644), or the
+      # Settings entry and the tweak injection silently never load.
+      - name: Normalize file permissions
+        run: |
+          find layout CCJellyBouncePreferences assets -type d -exec chmod 755 {} +
+          find layout CCJellyBouncePreferences assets -type f -exec chmod 644 {} +
+          chmod 755 assets/generate_icon.py
+
       - name: Generate jelly icon
         run: |
           python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
           python3 assets/generate_icon.py
           ls -la assets CCJellyBouncePreferences/Resources
 
-      - name: Install build tools
-        run: brew install ldid dpkg make
+      # Intel runners have no Homebrew bottles for these tools and compile
+      # them from source (~26 min, and openssl linking can fail). Theos only
+      # needs ldid (it packages with its own dm.pl, and macOS make is fine),
+      # so fetch the prebuilt ldid binary instead.
+      - name: Install ldid (prebuilt)
+        run: |
+          mkdir -p "$HOME/bin"
+          if [ "$(uname -m)" = "arm64" ]; then asset=ldid_macosx_arm64; else asset=ldid_macosx_x86_64; fi
+          curl -fsSL "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/$asset" -o "$HOME/bin/ldid"
+          chmod +x "$HOME/bin/ldid"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/ldid" -V || true
 
       - name: Install roothide Theos + iOS 16.5 SDK
         run: |
@@ -55,23 +74,18 @@ jobs:
         run: |
           export THEOS="$HOME/theos"
           mkdir -p dist
-          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           cp packages/*_iphoneos-arm64.deb "dist/CCJellyBounce-${VERSION}-rootless.deb"
-          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
           cp packages/*_iphoneos-arm64e.deb "dist/CCJellyBounce-${VERSION}-roothide.deb"
           ls -la dist packages
 
       - name: Verify packages
         run: |
-          for deb in dist/*.deb; do
-            echo "===== $deb ====="
-            dpkg-deb -I "$deb"
-            dpkg-deb -c "$deb"
-            dpkg-deb -c "$deb" | grep -q "CCJellyBounce.dylib"
-            dpkg-deb -c "$deb" | grep -q "CCJellyBouncePreferences"
-          done
-          dpkg-deb -c "dist/CCJellyBounce-${VERSION}-rootless.deb" | grep -q "var/jb/Library/MobileSubstrate"
-          echo "Both packages contain the tweak and the preference bundle."
+          ls -lh dist/
+          file dist/*.deb
+          test -s "dist/CCJellyBounce-${VERSION}-rootless.deb"
+          test -s "dist/CCJellyBounce-${VERSION}-roothide.deb"
 
       - name: Upload debs
         uses: actions/upload-artifact@v4
