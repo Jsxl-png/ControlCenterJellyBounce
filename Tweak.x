@@ -68,9 +68,26 @@ static void CCJBRemoveJelly(UIView *view) {
     [view.layer removeAnimationForKey:kCCJBWobbleRKey];
 }
 
+// The round icon inside a module gets an extra-large squash, like the
+// liquid-glass bounce where the glyph circle stretches into an oval.
+static UIView *CCJBFindIconView(UIView *view, int depth) {
+    if (depth > 4) return nil;
+    for (UIView *sub in view.subviews) {
+        CGFloat w = CGRectGetWidth(sub.bounds);
+        CGFloat h = CGRectGetHeight(sub.bounds);
+        if (!sub.hidden && w >= 28 && w <= 92 && fabs(w - h) < 6 &&
+            ([sub isKindOfClass:[UIImageView class]] ||
+             sub.layer.cornerRadius >= w * 0.38)) {
+            return sub;
+        }
+        UIView *found = CCJBFindIconView(sub, depth + 1);
+        if (found) return found;
+    }
+    return nil;
+}
+
 // Finger down: quick squash, held while the finger stays down.
-static void CCJBSquashDown(UIView *view) {
-    double s = CCJBEffectiveStrength(view);
+static void CCJBSquashDownView(UIView *view, double s) {
     CCJBRemoveJelly(view);
 
     CABasicAnimation *squashX = [CABasicAnimation animationWithKeyPath:@"transform.scale.x"];
@@ -89,9 +106,16 @@ static void CCJBSquashDown(UIView *view) {
     [view.layer addAnimation:group forKey:kCCJBSquashKey];
 }
 
+static void CCJBSquashDown(UIView *view) {
+    double s = CCJBEffectiveStrength(view);
+    CCJBSquashDownView(view, s);
+    UIView *icon = CCJBFindIconView(view, 0);
+    if (icon && icon != view) CCJBSquashDownView(icon, s * 1.8);
+}
+
 // Finger held long enough that the system is about to expand the module:
 // ease the squash back out so we never fight the expansion transition.
-static void CCJBRelaxSquash(UIView *view) {
+static void CCJBRelaxSquashView(UIView *view) {
     CALayer *presentation = view.layer.presentationLayer;
     double fromX = presentation ? presentation.transform.m11 : 1.0;
     double fromY = presentation ? presentation.transform.m22 : 1.0;
@@ -111,9 +135,14 @@ static void CCJBRelaxSquash(UIView *view) {
     [view.layer addAnimation:group forKey:kCCJBSquashKey];
 }
 
+static void CCJBRelaxSquash(UIView *view) {
+    CCJBRelaxSquashView(view);
+    UIView *icon = CCJBFindIconView(view, 0);
+    if (icon && icon != view) CCJBRelaxSquashView(icon);
+}
+
 // Finger up: overshoot wobble, x and y in opposite phase, like real jelly.
-static void CCJBWobble(UIView *view, double strengthScale) {
-    double s = CCJBEffectiveStrength(view) * strengthScale;
+static void CCJBWobbleView(UIView *view, double s) {
     [view.layer removeAnimationForKey:kCCJBSquashKey];
 
     NSArray<NSNumber *> *keyTimes = @[@0.0, @0.18, @0.38, @0.58, @0.78, @1.0];
@@ -124,7 +153,7 @@ static void CCJBWobble(UIView *view, double strengthScale) {
         [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut],
         [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut],
     ];
-    NSTimeInterval duration = 0.58 / ccjbSpeed;
+    NSTimeInterval duration = 0.72 / ccjbSpeed;
 
     CAKeyframeAnimation *wobbleX = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale.x"];
     wobbleX.values = @[@(1.0 + 0.120 * s), @(1.0 - 0.095 * s), @(1.0 + 0.060 * s),
@@ -149,6 +178,13 @@ static void CCJBWobble(UIView *view, double strengthScale) {
     wobbleR.timingFunctions = timings;
     wobbleR.duration = duration;
     [view.layer addAnimation:wobbleR forKey:kCCJBWobbleRKey];
+}
+
+static void CCJBWobble(UIView *view, double strengthScale) {
+    double s = CCJBEffectiveStrength(view) * strengthScale;
+    CCJBWobbleView(view, s);
+    UIView *icon = CCJBFindIconView(view, 0);
+    if (icon && icon != view) CCJBWobbleView(icon, s * 1.8);
 }
 
 // Walk up from the hit view to the innermost Control Center element.
