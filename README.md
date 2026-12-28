@@ -32,8 +32,8 @@
 
 到 [Releases](../../releases) 下载对应安装包，用 Sileo / Zebra / Filza 安装：
 
-- 无根越狱（如 Dopamine、palera1n rootless）：`CCJellyBounce-1.0.0-rootless.deb`
-- 隐根越狱（如 roothide Dopamine、Bootstrap）：`CCJellyBounce-1.0.0-roothide.deb`
+- 无根越狱（如 Dopamine、palera1n rootless）：`CCJellyBounce-1.0.1-rootless.deb`
+- 隐根越狱（如 roothide Dopamine、Bootstrap）：`CCJellyBounce-1.0.1-roothide.deb`
 
 装好后打开「设置 → 控制中心果冻弹跳」即可调节，头像就是上面这颗小果冻。
 
