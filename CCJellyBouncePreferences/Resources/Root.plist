@@ -40,7 +40,7 @@
 			<key>min</key>
 			<real>0.4</real>
 			<key>max</key>
-			<real>1.8</real>
+			<real>2.4</real>
 			<key>default</key>
 			<real>1.0</real>
 			<key>showValue</key>

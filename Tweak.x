@@ -23,7 +23,7 @@ static NSString *const kCCJBWobbleYKey = @"ccjb.wobble.y";
 static NSString *const kCCJBWobbleRKey = @"ccjb.wobble.r";
 
 static BOOL ccjbEnabled = YES;
-static double ccjbStrength = 1.0;   // 0.4 - 1.8
+static double ccjbStrength = 1.0;   // 0.4 - 2.4
 static double ccjbSpeed = 1.0;      // 0.6 - 1.6
 static BOOL ccjbHaptic = YES;
 static BOOL ccjbSliderBounce = YES;
@@ -41,7 +41,7 @@ static double CCJBClamp(double v, double lo, double hi) {
 static void CCJBLoadPrefs(void) {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kCCJBPrefsPath];
     ccjbEnabled = prefs[@"enabled"] ? [prefs[@"enabled"] boolValue] : YES;
-    ccjbStrength = prefs[@"strength"] ? CCJBClamp([prefs[@"strength"] doubleValue], 0.4, 1.8) : 1.0;
+    ccjbStrength = prefs[@"strength"] ? CCJBClamp([prefs[@"strength"] doubleValue], 0.4, 2.4) : 1.0;
     ccjbSpeed = prefs[@"speed"] ? CCJBClamp([prefs[@"speed"] doubleValue], 0.6, 1.6) : 1.0;
     ccjbHaptic = prefs[@"haptic"] ? [prefs[@"haptic"] boolValue] : YES;
     ccjbSliderBounce = prefs[@"sliderBounce"] ? [prefs[@"sliderBounce"] boolValue] : YES;
@@ -75,10 +75,10 @@ static void CCJBSquashDown(UIView *view) {
 
     CABasicAnimation *squashX = [CABasicAnimation animationWithKeyPath:@"transform.scale.x"];
     squashX.fromValue = @1.0;
-    squashX.toValue = @(1.0 + 0.070 * s);
+    squashX.toValue = @(1.0 + 0.120 * s);
     CABasicAnimation *squashY = [CABasicAnimation animationWithKeyPath:@"transform.scale.y"];
     squashY.fromValue = @1.0;
-    squashY.toValue = @(1.0 - 0.090 * s);
+    squashY.toValue = @(1.0 - 0.150 * s);
 
     CAAnimationGroup *group = [CAAnimationGroup animation];
     group.animations = @[squashX, squashY];
@@ -127,16 +127,16 @@ static void CCJBWobble(UIView *view, double strengthScale) {
     NSTimeInterval duration = 0.58 / ccjbSpeed;
 
     CAKeyframeAnimation *wobbleX = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale.x"];
-    wobbleX.values = @[@(1.0 + 0.070 * s), @(1.0 - 0.055 * s), @(1.0 + 0.035 * s),
-                       @(1.0 - 0.018 * s), @(1.0 + 0.008 * s), @1.0];
+    wobbleX.values = @[@(1.0 + 0.120 * s), @(1.0 - 0.095 * s), @(1.0 + 0.060 * s),
+                       @(1.0 - 0.030 * s), @(1.0 + 0.014 * s), @1.0];
     wobbleX.keyTimes = keyTimes;
     wobbleX.timingFunctions = timings;
     wobbleX.duration = duration;
     [view.layer addAnimation:wobbleX forKey:kCCJBWobbleXKey];
 
     CAKeyframeAnimation *wobbleY = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale.y"];
-    wobbleY.values = @[@(1.0 - 0.090 * s), @(1.0 + 0.070 * s), @(1.0 - 0.045 * s),
-                       @(1.0 + 0.022 * s), @(1.0 - 0.010 * s), @1.0];
+    wobbleY.values = @[@(1.0 - 0.150 * s), @(1.0 + 0.120 * s), @(1.0 - 0.075 * s),
+                       @(1.0 + 0.038 * s), @(1.0 - 0.017 * s), @1.0];
     wobbleY.keyTimes = keyTimes;
     wobbleY.timingFunctions = timings;
     wobbleY.duration = duration;
@@ -144,7 +144,7 @@ static void CCJBWobble(UIView *view, double strengthScale) {
 
     // A whisper of rotation makes it feel organic instead of mechanical.
     CAKeyframeAnimation *wobbleR = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"];
-    wobbleR.values = @[@0.0, @(-0.010 * s), @(0.008 * s), @(-0.004 * s), @(0.002 * s), @0.0];
+    wobbleR.values = @[@0.0, @(-0.016 * s), @(0.013 * s), @(-0.007 * s), @(0.003 * s), @0.0];
     wobbleR.keyTimes = keyTimes;
     wobbleR.timingFunctions = timings;
     wobbleR.duration = duration;
