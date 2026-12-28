@@ -1,0 +1,10 @@
+Package: com.pgg.ccjellybounce
+Name: 控制中心果冻弹跳
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: 点击控制中心模块时像果冻一样压扁回弹，连接、音乐、亮度、音量和各种开关都适用。可在设置里调节弹跳力度、速度、震动反馈和滑杆弹跳。适配 iOS 15.0-17.3.1 全设备，支持无根和隐根。
+Maintainer: Pgg
+Author: Pgg
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0), firmware (<< 17.4)
+Icon: https://raw.githubusercontent.com/Jsxl-png/ControlCenterJellyBounce/main/assets/jelly.png
